@@ -1,2 +1,2 @@
 [tool.vercel]
-entrypoint = "luna.api.main:app"
+entrypoint = "luna.app:app"
