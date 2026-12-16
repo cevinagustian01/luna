@@ -56,7 +56,7 @@ if not shutil.which("deno"):
 
 from .ffmpeg_setup import ensure_ffmpeg
 
-ensure_ffmpeg()
+ensure_ffmpeg() if not os.getenv("VERCEL") else None
 
 from .clipper import generate_shorts
 from .clipper.clipper import _get_encoder_flags
@@ -126,8 +126,12 @@ from .vault_service import (
     workspace_name_taken,
 )
 
-OUTPUT_DIR = os.path.join(BASE_DIR, "output")
-STATIC_DIR = os.path.join(BASE_DIR, "static")
+ON_VERCEL = bool(os.getenv("VERCEL"))
+_RUNTIME_DIR = os.path.join(tempfile.gettempdir(), "luna") if ON_VERCEL else BASE_DIR
+OUTPUT_DIR = os.path.join(_RUNTIME_DIR, "output")
+if ON_VERCEL:
+    os.environ.setdefault("MEDIA_STORAGE_DIR", OUTPUT_DIR)
+STATIC_DIR = os.path.join(_RUNTIME_DIR, "static")
 TEMPLATES_DIR = os.path.join(PACKAGE_DIR, "templates")
 ASSETS_DIR = os.path.join(PACKAGE_DIR, "assets")
 
@@ -188,6 +192,7 @@ app = FastAPI(
 def allowed_hosts() -> List[str]:
     """Host headers Luna answers to. Anything else is rejected, which blocks DNS rebinding."""
     extra = [h.strip() for h in os.getenv("LUNA_ALLOWED_HOSTS", "").split(",") if h.strip()]
+    extra.extend(h for h in (os.getenv("VERCEL_PROJECT_PRODUCTION_URL"), os.getenv("VERCEL_URL"), "*.vercel.app") if h) if ON_VERCEL else None
     return ["localhost", "127.0.0.1", "[::1]", *extra]
 
 
